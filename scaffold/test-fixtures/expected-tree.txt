@@ -1,10 +1,11 @@
 .deploy-profile
 .github/CODEOWNERS
 .github/ISSUE_TEMPLATE/bug-report.yml
-.github/agents/agentic-workflows.agent.md
+.github/agents/agentic-workflows.md
 .github/aw/actions-lock.json
 .github/copilot-instructions.md
 .github/deploy-profiles/nextjs-vercel.yml
+.github/skills/agentic-workflows/SKILL.md
 .github/workflows/agentics-maintenance.yml
 .github/workflows/architecture-approve.yml
 .github/workflows/auto-dispatch-requeue.yml

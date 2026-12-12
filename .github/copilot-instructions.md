@@ -21,7 +21,11 @@ Human role: write PRDs, review outcomes, and manually merge non-pipeline PRs.
   copilot-instructions.md        # Instructions for Copilot (this file)
   copilot-setup-steps.yml        # Agent dev environment setup
   agents/
-    agentic-workflows.agent.md   # Agent configuration for gh-aw workflows
+    agentic-workflows.md         # gh-aw custom agent (managed by `gh aw upgrade`)
+  skills/
+    agentic-workflows/SKILL.md   # gh-aw dispatcher skill (managed by `gh aw upgrade`)
+  aw/
+    actions-lock.json            # Pinned action SHAs and container digests used by `gh aw compile`
   workflows/
     prd-decomposer.md            # PRD → Issues workflow
     prd-decomposer.lock.yml      # Compiled Actions YAML

@@ -17,6 +17,11 @@ on:
 
 timeout-minutes: 15
 
+concurrency:
+  # Give each /decompose target its own compiler-generated job slot so
+  # concurrent dispatches for different PRDs do not queue behind each other.
+  job-discriminator: ${{ github.event.issue.number || github.event.discussion.number || inputs.issue_number || github.run_id }}
+
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
 
@@ -28,7 +33,8 @@ network:
 
 safe-outputs:
   github-app:
-    app-id: ${{ vars.PIPELINE_APP_ID }}
+    # PIPELINE_APP_ID may hold the App's client ID (preferred) or its numeric App ID.
+    client-id: ${{ vars.PIPELINE_APP_ID }}
     private-key: ${{ secrets.PIPELINE_APP_PRIVATE_KEY }}
   create-issue:
     title-prefix: "[Pipeline] "

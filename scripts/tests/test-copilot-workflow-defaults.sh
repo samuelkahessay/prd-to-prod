@@ -32,8 +32,21 @@ for file in scripts/bootstrap.sh scaffold/export-scaffold.sh scaffold/bootstrap-
   fi
 done
 
-grep -F "github/gh-aw-actions/setup-cli@v0.72.1" "$ROOT_DIR/.github/workflows/publish-scaffold-template.yml" >/dev/null || {
-  echo "FAIL: publish workflow must install gh-aw v0.72.1" >&2
+# The publish workflow recompiles the scaffold, so it must install the same
+# gh-aw release that compiled the committed lock files.
+LOCK_COMPILER_VERSION=$(sed -n 's/.*"compiler_version":"\([^"]*\)".*/\1/p' "$ROOT_DIR/.github/workflows/repo-assist.lock.yml" | head -1)
+[ -n "$LOCK_COMPILER_VERSION" ] || {
+  echo "FAIL: could not read compiler_version from repo-assist.lock.yml" >&2
+  exit 1
+}
+
+grep -E "github/gh-aw-actions/setup-cli@[0-9a-f]{40} # ${LOCK_COMPILER_VERSION}\$" "$ROOT_DIR/.github/workflows/publish-scaffold-template.yml" >/dev/null || {
+  echo "FAIL: publish workflow must pin gh-aw setup-cli to a commit SHA for ${LOCK_COMPILER_VERSION}" >&2
+  exit 1
+}
+
+grep -F "version: ${LOCK_COMPILER_VERSION}" "$ROOT_DIR/.github/workflows/publish-scaffold-template.yml" >/dev/null || {
+  echo "FAIL: publish workflow must install gh-aw ${LOCK_COMPILER_VERSION} (the version that compiled the lock files)" >&2
   exit 1
 }
 

@@ -14,7 +14,8 @@ console/data/*
 !console/data/.gitkeep
 dist/
 .next/
-.github/aw/
+.github/aw/*
+!.github/aw/actions-lock.json
 .vscode/
 .vercel/
 aw-prompts/

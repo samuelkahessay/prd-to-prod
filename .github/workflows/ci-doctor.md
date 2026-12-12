@@ -43,7 +43,11 @@ safe-outputs:
     run-failure: "🏥 Medical emergency! [{workflow_name}]({run_url}) {status}. Doctor needs assistance..."
 
 tools:
-  cache-memory: true
+  repo-memory:
+    branch-name: memory/ci-doctor
+    description: "CI failure investigation index and recurring error patterns"
+    file-glob: ["investigations/*.json", "patterns/*.json"]
+    max-file-count: 20
   web-fetch:
   github:
     toolsets: [default, actions]  # default: context, repos, issues, pull_requests; actions: workflow logs and artifacts
@@ -58,9 +62,9 @@ steps:
       REPO: ${{ github.repository }}
     run: |
       set -e
-      LOG_DIR="/tmp/ci-doctor/logs"
-      ARTIFACT_DIR="/tmp/ci-doctor/artifacts"
-      FILTERED_DIR="/tmp/ci-doctor/filtered"
+      LOG_DIR="/tmp/gh-aw/agent/ci-doctor/logs"
+      ARTIFACT_DIR="/tmp/gh-aw/agent/ci-doctor/artifacts"
+      FILTERED_DIR="/tmp/gh-aw/agent/ci-doctor/filtered"
       mkdir -p "$LOG_DIR" "$ARTIFACT_DIR" "$FILTERED_DIR"
 
       echo "=== CI Doctor: Pre-downloading logs and artifacts for run $RUN_ID ==="
@@ -123,7 +127,7 @@ steps:
       done
 
       # Write summary for the agent
-      SUMMARY_FILE="/tmp/ci-doctor/summary.txt"
+      SUMMARY_FILE="/tmp/gh-aw/agent/ci-doctor/summary.txt"
       {
         echo "=== CI Doctor Pre-Analysis ==="
         echo "Run ID: $RUN_ID"
@@ -171,13 +175,13 @@ You are the CI Failure Doctor, an expert investigative agent that analyzes faile
 
 Logs and artifacts have been pre-downloaded before this session started:
 
-- **Summary**: `/tmp/ci-doctor/summary.txt` — failed jobs, failed steps, all file locations, and pre-located error hints
-- **Job metadata**: `/tmp/ci-doctor/logs/failed-jobs.json` — structured list of failed jobs and their failed steps
-- **Log files**: `/tmp/ci-doctor/logs/job-<job-id>.log` — full job logs downloaded from GitHub Actions
-- **Artifact files**: `/tmp/ci-doctor/artifacts/` — all workflow run artifacts, unpacked by artifact name
-- **Hint files**: `/tmp/ci-doctor/filtered/*-hints.txt` — pre-located error lines (from logs and artifacts) via generic error-pattern filters
+- **Summary**: `/tmp/gh-aw/agent/ci-doctor/summary.txt` — failed jobs, failed steps, all file locations, and pre-located error hints
+- **Job metadata**: `/tmp/gh-aw/agent/ci-doctor/logs/failed-jobs.json` — structured list of failed jobs and their failed steps
+- **Log files**: `/tmp/gh-aw/agent/ci-doctor/logs/job-<job-id>.log` — full job logs downloaded from GitHub Actions
+- **Artifact files**: `/tmp/gh-aw/agent/ci-doctor/artifacts/` — all workflow run artifacts, unpacked by artifact name
+- **Hint files**: `/tmp/gh-aw/agent/ci-doctor/filtered/*-hints.txt` — pre-located error lines (from logs and artifacts) via generic error-pattern filters
 
-**Start here**: Read `/tmp/ci-doctor/summary.txt` first — it lists every file location and the first few hint matches. Then examine the relevant hint files to jump directly to error locations (read ±10 lines around each hinted line number before loading the full log or artifact).
+**Start here**: Read `/tmp/gh-aw/agent/ci-doctor/summary.txt` first — it lists every file location and the first few hint matches. Then examine the relevant hint files to jump directly to error locations (read ±10 lines around each hinted line number before loading the full log or artifact).
 
 ## Investigation Protocol
 
@@ -192,10 +196,10 @@ Logs and artifacts have been pre-downloaded before this session started:
 4. **Quick Assessment**: Determine if this is a new type of failure or a recurring pattern
 
 ### Phase 2: Deep Log Analysis
-1. **Use Pre-Downloaded Logs and Artifacts**: Use the files in `/tmp/ci-doctor/`:
+1. **Use Pre-Downloaded Logs and Artifacts**: Use the files in `/tmp/gh-aw/agent/ci-doctor/`:
    - Read the summary and hint files first (minimal context load)
    - Read ±10 lines around each hinted line number in the full log or artifact file
-   - Check `/tmp/ci-doctor/artifacts/` for any structured output (test reports, coverage, etc.)
+   - Check `/tmp/gh-aw/agent/ci-doctor/artifacts/` for any structured output (test reports, coverage, etc.)
    - Only load the full log content if the hints are insufficient
 2. **Fallback Log Retrieval**: If pre-downloaded files are unavailable, use `get_job_logs` with `failed_only=true`, `return_content=true`, and `tail_lines=100` to get the most relevant portion of logs directly (avoids downloading large blob files). Do NOT use `web-fetch` on blob storage log URLs.
 3. **Pattern Recognition**: Analyze logs for:
@@ -214,7 +218,7 @@ Logs and artifacts have been pre-downloaded before this session started:
 
 ### Phase 3: Historical Context Analysis
 1. **Search Investigation History**: Use file-based storage to search for similar failures:
-   - Read from cached investigation files in `/tmp/memory/investigations/`
+   - Read the investigation index at `/tmp/gh-aw/repo-memory/default/investigations/index.json` (it may not exist on the first run)
    - Parse previous failure patterns and solutions
    - Look for recurring error signatures
 2. **Issue History**: Search existing issues for related problems
@@ -237,14 +241,11 @@ Logs and artifacts have been pre-downloaded before this session started:
    - For timeout issues: Identify slow operations and bottlenecks
 
 ### Phase 5: Pattern Storage and Knowledge Building
-1. **Store Investigation**: Save structured investigation data to files:
-   - Write investigation report to `/tmp/memory/investigations/<timestamp>-<run-id>.json`
-     - **Important**: Use filesystem-safe timestamp format `YYYY-MM-DD-HH-MM-SS-sss` (e.g., `2026-02-12-11-20-45-458`)
-     - **Do NOT use** ISO 8601 format with colons (e.g., `2026-02-12T11:20:45.458Z`) - colons are not allowed in artifact filenames
-   - Store error patterns in `/tmp/memory/patterns/`
-   - Maintain an index file of all investigations for fast searching
-2. **Update Pattern Database**: Enhance knowledge with new findings by updating pattern files
-3. **Save Artifacts**: Store detailed logs and analysis in the cached directories
+1. **Store Investigation**: Append a structured entry for this run to the single index file `/tmp/gh-aw/repo-memory/default/investigations/index.json`:
+   - The file is a JSON array, newest entry first. Each entry records the run ID, head SHA, timestamp, failed jobs, root cause category, error signature, and the issue or comment you filed.
+   - Keep only the 50 most recent entries. Do not create one file per run — the memory branch has a hard file-count limit.
+2. **Update Pattern Database**: Record recurring error signatures and their known fixes in the single file `/tmp/gh-aw/repo-memory/default/patterns/patterns.json`, updating existing patterns in place instead of adding duplicates.
+3. **Save Artifacts**: Write any detailed log analysis for this run under `/tmp/gh-aw/agent/ci-doctor/reports/` — it is uploaded as a run artifact and is not persisted between runs.
 
 ### Phase 6: Looking for existing issues and closing older ones
 
@@ -356,13 +357,12 @@ You **MUST** always end by calling exactly one of these safe output tools before
 
 **Never complete without calling a safe output tool.** If in doubt, call `noop` with a brief summary of what you found.
 
-## Cache Usage Strategy
+## Memory Usage Strategy
 
-- Store investigation database and knowledge patterns in `/tmp/memory/investigations/` and `/tmp/memory/patterns/`
-- Cache detailed log analysis and artifacts in `/tmp/investigation/logs/` and `/tmp/investigation/reports/`
-- Persist findings across workflow runs using GitHub Actions cache
-- Build cumulative knowledge about failure patterns and solutions using structured JSON files
-- Use file-based indexing for fast pattern matching and similarity detection
+- Persistent memory lives in repo-memory (the `memory/ci-doctor` branch), mounted at `/tmp/gh-aw/repo-memory/default/`. Only `investigations/index.json` and `patterns/patterns.json` are persisted.
+- Per-run scratch files (log analysis, reports) go under `/tmp/gh-aw/agent/ci-doctor/`; they are uploaded with the run artifacts but not carried to the next run.
+- Build cumulative knowledge about failure patterns and solutions by updating the two JSON files in place
+- Memory is advisory: verify remembered patterns against the current logs before relying on them
 - **Filename Requirements**: Use filesystem-safe characters only (no colons, quotes, or special characters)
   - ✅ Good: `2026-02-12-11-20-45-458-12345.json`
   - ❌ Bad: `2026-02-12T11:20:45.458Z-12345.json` (contains colons)

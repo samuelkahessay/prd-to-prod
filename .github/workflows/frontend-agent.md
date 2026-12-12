@@ -33,8 +33,7 @@ tools:
     toolsets: [repos, issues, labels, pull_requests, actions]
   bash: true
   repo-memory: true
-  playwright:
-    mode: cli
+  playwright: {}
 
 safe-outputs:
   create-pull-request:
@@ -44,7 +43,7 @@ safe-outputs:
     max: 2
   push-to-pull-request-branch:
     target: "*"
-    title-prefix: "[Pipeline] "
+    required-title-prefix: "[Pipeline] "
     max: 2
   add-comment:
     max: 5
