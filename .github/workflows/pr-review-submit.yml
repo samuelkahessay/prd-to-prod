@@ -190,11 +190,12 @@ jobs:
           HEAD_SHA: ${{ steps.idempotency.outputs.head_sha }}
           PR_NUMBER: ${{ github.event.issue.number }}
           REPO: ${{ github.repository }}
+          REVIEW_VERDICT: ${{ steps.review.outputs.verdict }}
         run: |
           # The "review" status check is required by the branch protection ruleset.
           # Always set it — even if the review step was skipped by idempotency,
           # the status check may still be missing from a prior run.
-          VERDICT="${{ steps.review.outputs.verdict }}"
+          VERDICT="$REVIEW_VERDICT"
           if [ -z "$VERDICT" ]; then
             # Review was skipped — check existing review to determine verdict
             VERDICT=$(gh api "/repos/${REPO}/pulls/${PR_NUMBER}/reviews" \
@@ -609,6 +610,7 @@ jobs:
           VERDICT: ${{ github.event.inputs.verdict }}
           SUMMARY: ${{ github.event.inputs.summary }}
           REPO: ${{ github.repository }}
+          DISPATCH_ACTOR: ${{ github.actor }}
         run: |
           echo "verdict=${VERDICT}" >> "$GITHUB_OUTPUT"
           echo "Submitting break-glass ${VERDICT} review on PR #${PR_NUMBER}"
@@ -622,7 +624,7 @@ jobs:
             | head -1 || true)
           echo "issue_number=${ISSUE_NUMBER}" >> "$GITHUB_OUTPUT"
 
-          REVIEW_BODY="## Pipeline Review — Break-glass ${VERDICT}"$'\n\n'"${SUMMARY}"$'\n\n'"---"$'\n'"*Submitted via workflow_dispatch by @${{ github.actor }}.*"
+          REVIEW_BODY="## Pipeline Review — Break-glass ${VERDICT}"$'\n\n'"${SUMMARY}"$'\n\n'"---"$'\n'"*Submitted via workflow_dispatch by @${DISPATCH_ACTOR}.*"
 
           gh api \
             --method POST \
@@ -640,14 +642,16 @@ jobs:
           HEAD_SHA: ${{ steps.idempotency.outputs.head_sha }}
           PR_NUMBER: ${{ github.event.inputs.pr_number }}
           REPO: ${{ github.repository }}
+          REVIEW_VERDICT: ${{ steps.review.outputs.verdict }}
+          INPUT_VERDICT: ${{ github.event.inputs.verdict }}
         run: |
-          VERDICT="${{ steps.review.outputs.verdict }}"
+          VERDICT="$REVIEW_VERDICT"
           if [ -z "$VERDICT" ]; then
             VERDICT=$(gh api "/repos/${REPO}/pulls/${PR_NUMBER}/reviews" \
               --jq '[.[] | select(.user.login == "github-actions[bot]")] | last | .state // ""' || echo "")
           fi
           if [ -z "$VERDICT" ]; then
-            VERDICT="${{ github.event.inputs.verdict }}"
+            VERDICT="$INPUT_VERDICT"
           fi
           if [ -z "$VERDICT" ]; then
             echo "No verdict available — skipping status check"
@@ -1030,6 +1034,7 @@ jobs:
           MERGE_TOKEN: ${{ secrets.GH_AW_GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.issue.number }}
           REPO: ${{ github.repository }}
+          COMMENT_AUTHOR: ${{ github.event.comment.user.login }}
         run: |
           mapfile -t CHANGED_FILES < <(gh api "/repos/${REPO}/pulls/${PR_NUMBER}/files?per_page=100" --paginate --jq '.[].filename')
           if [ "${#CHANGED_FILES[@]}" -eq 0 ]; then
@@ -1082,7 +1087,7 @@ jobs:
           gh api --method POST "/repos/${REPO}/statuses/${HEAD_SHA}" \
             -f state="success" \
             -f context="sensitive-review" \
-            -f description="Sensitive path approved by @${{ github.event.comment.user.login }}"
+            -f description="Sensitive path approved by @${COMMENT_AUTHOR}"
 
           # Re-enable auto-merge
           PR_TITLE=$(gh pr view "$PR_NUMBER" --repo "$REPO" --json title --jq '.title')
@@ -1093,5 +1098,5 @@ jobs:
 
           # Post confirmation
           gh pr comment "$PR_NUMBER" --repo "$REPO" --body \
-            "Sensitive path change approved by @${{ github.event.comment.user.login }}. Auto-merge re-enabled."
+            "Sensitive path change approved by @${COMMENT_AUTHOR}. Auto-merge re-enabled."
           echo "Sensitive path approved for PR #${PR_NUMBER}"

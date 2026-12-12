@@ -25,36 +25,45 @@ jobs:
         id: check-access
         env:
           GH_TOKEN: ${{ secrets.GH_AW_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          COMMENT_AUTHOR: ${{ github.event.comment.user.login }}
         run: |
-          PERM=$(gh api repos/${{ github.repository }}/collaborators/${{ github.event.comment.user.login }}/permission \
+          PERM=$(gh api "repos/${REPO}/collaborators/${COMMENT_AUTHOR}/permission" \
             --jq '.permission' 2>/dev/null || echo "none")
           if [[ "$PERM" != "admin" && "$PERM" != "write" && "$PERM" != "maintain" ]]; then
-            echo "::error::User ${{ github.event.comment.user.login }} does not have write access"
+            echo "::error::User ${COMMENT_AUTHOR} does not have write access"
             exit 1
           fi
-          echo "approved_by=${{ github.event.comment.user.login }}" >> "$GITHUB_OUTPUT"
+          echo "approved_by=${COMMENT_AUTHOR}" >> "$GITHUB_OUTPUT"
 
       - name: Swap labels
         env:
           GH_TOKEN: ${{ secrets.GH_AW_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
         run: |
-          gh issue edit ${{ github.event.issue.number }} \
-            --repo ${{ github.repository }} \
+          gh issue edit "$ISSUE_NUMBER" \
+            --repo "$REPO" \
             --remove-label "architecture-draft" \
             --add-label "architecture-approved"
 
       - name: Post approval confirmation
         env:
           GH_TOKEN: ${{ secrets.GH_AW_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          APPROVED_BY: ${{ steps.check-access.outputs.approved_by }}
         run: |
-          gh issue comment ${{ github.event.issue.number }} \
-            --repo ${{ github.repository }} \
-            --body "Architecture approved by @${{ steps.check-access.outputs.approved_by }}. Dispatching decomposer..."
+          gh issue comment "$ISSUE_NUMBER" \
+            --repo "$REPO" \
+            --body "Architecture approved by @${APPROVED_BY}. Dispatching decomposer..."
 
       - name: Dispatch prd-decomposer
         env:
           GH_TOKEN: ${{ secrets.GH_AW_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
         run: |
           gh workflow run prd-decomposer.lock.yml \
-            --repo ${{ github.repository }} \
-            -f issue_number=${{ github.event.issue.number }}
+            --repo "$REPO" \
+            -f issue_number="$ISSUE_NUMBER"
