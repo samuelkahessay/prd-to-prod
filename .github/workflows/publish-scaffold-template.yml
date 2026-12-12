@@ -6,7 +6,9 @@ on:
     paths:
       - .github/workflows/**
       - .github/deploy-profiles/**
-      - .github/agents/agentic-workflows.agent.md
+      - .github/agents/agentic-workflows.md
+      - .github/skills/agentic-workflows/**
+      - .github/aw/actions-lock.json
       - .github/copilot-instructions.md
       - .github/CODEOWNERS
       - .github/ISSUE_TEMPLATE/**
@@ -71,9 +73,9 @@ jobs:
           node-version: 22
 
       - name: Install gh-aw CLI
-        uses: github/gh-aw-actions/setup-cli@v0.72.1
+        uses: github/gh-aw-actions/setup-cli@77d9990c6365a3aec005be071518ac236abafce5 # v1.4.8
         with:
-          version: v0.72.1
+          version: v1.4.8
 
       - name: Export scaffold
         run: bash scaffold/export-scaffold.sh

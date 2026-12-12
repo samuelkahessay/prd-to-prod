@@ -25,28 +25,29 @@ checkout:
   fetch-depth: 0
 
 concurrency:
-  # Passive issue_comment events (App-authored follow-up comments from safe_outputs)
-  # get a unique key so they don't cancel the primary run that spawned them.
-  # Real /repo-assist slash commands still serialize by issue number.
+  # Bot-authored events (App follow-up comments from safe_outputs) and passive
+  # issue_comment events get a unique key so they don't cancel the primary run
+  # that spawned them. Real /repo-assist slash commands still serialize by
+  # issue number.
   # See: docs/internal/gh-aw-upstream/findings/040-safe-outputs-self-cancellation-via-concurrency.md
   group: >-
-    ${{
-      contains(github.actor, '[bot]') && format('gh-aw-{0}-{1}', github.workflow, github.run_id) ||
-      format(
-        'gh-aw-{0}-{1}',
-        github.workflow,
+    gh-aw-${{ github.workflow }}-${{
+      contains(github.actor, '[bot]') && github.run_id ||
+      (
         github.event_name == 'issue_comment' &&
         !(startsWith(github.event.comment.body, '/repo-assist ') || github.event.comment.body == '/repo-assist') &&
-        format('passive-comment-{0}', github.run_id) ||
-        github.event.issue.number ||
-        github.event.pull_request.number ||
-        github.event.inputs.issue_number ||
-        (github.event_name == 'schedule' && 'backlog') ||
-        (github.event_name == 'workflow_dispatch' && 'backlog') ||
-        github.run_id
-      )
+        format('passive-comment-{0}', github.run_id)
+      ) ||
+      github.event.issue.number ||
+      github.event.pull_request.number ||
+      github.event.inputs.issue_number ||
+      (github.event_name == 'schedule' && 'backlog') ||
+      (github.event_name == 'workflow_dispatch' && 'backlog') ||
+      github.run_id
     }}
   cancel-in-progress: true
+  # Fan-out dispatches (one per issue) each get their own compiler-generated job slot.
+  job-discriminator: ${{ github.event.issue.number || github.event.pull_request.number || inputs.issue_number || github.run_id }}
 
 timeout-minutes: 60
 
@@ -64,7 +65,8 @@ network:
 
 safe-outputs:
   github-app:
-    app-id: ${{ vars.PIPELINE_APP_ID }}
+    # PIPELINE_APP_ID may hold the App's client ID (preferred) or its numeric App ID.
+    client-id: ${{ vars.PIPELINE_APP_ID }}
     private-key: ${{ secrets.PIPELINE_APP_PRIVATE_KEY }}
   create-pull-request:
     draft: false
@@ -74,7 +76,7 @@ safe-outputs:
     protected-files: fallback-to-issue
   push-to-pull-request-branch:
     target: "*"
-    title-prefix: "[Pipeline] "
+    required-title-prefix: "[Pipeline] "
     max: 4
     protected-files: fallback-to-issue
   add-comment:

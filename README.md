@@ -121,6 +121,29 @@ Downstream discoveries become upstream candidates through PRs in this source
 repo. Instance findings are useful evidence, but private product code and
 instance-specific state stay downstream.
 
+### gh-aw version
+
+The workflow sources and lock files are compiled with gh-aw **v1.4.8**. To move
+to a newer release:
+
+```bash
+gh extension upgrade gh-aw
+gh aw upgrade        # codemods, action pins, recompile
+gh aw lint           # must report 0 errors
+bash scripts/tests/test-copilot-workflow-defaults.sh
+bash scripts/tests/test-export-scaffold.sh
+```
+
+`publish-scaffold-template.yml` must install the same gh-aw release that
+compiled the lock files; the first test above enforces that. If `gh aw upgrade`
+adds or renames files under `.github/agents/` or `.github/skills/`, update
+`scaffold/template-manifest.yml` and regenerate
+`scaffold/test-fixtures/expected-tree.txt` in the same commit.
+
+`gh aw compile` reports two advisory warnings that are intentional: `repo-assist`
+keeps a custom concurrency group (it already carries the bot-isolation guard the
+warning asks for), and slash commands use inline rather than centralized routing.
+
 ### Required secrets
 
 - `GH_AW_GITHUB_TOKEN` — PAT for issue creation and auto-merge

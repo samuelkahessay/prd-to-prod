@@ -4,6 +4,9 @@ description: Fix critical vulnerabilities before audit deadline with full tracki
 timeout-minutes: 30
 strict: true
 
+concurrency:
+  job-discriminator: ${{ github.run_id }}
+
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
 

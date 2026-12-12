@@ -10,7 +10,9 @@ include:
   # ── Pipeline workflows ──
   - .github/workflows/
   - .github/deploy-profiles/
-  - .github/agents/agentic-workflows.agent.md
+  - .github/agents/agentic-workflows.md
+  - .github/skills/agentic-workflows/
+  - .github/aw/actions-lock.json
   - .github/copilot-instructions.md
   - .github/ISSUE_TEMPLATE/
   - .github/CODEOWNERS
