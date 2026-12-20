@@ -14,6 +14,8 @@ console/data/*
 !console/data/.gitkeep
 dist/
 .next/
+next-env.d.ts
+*.tsbuildinfo
 .github/aw/*
 !.github/aw/actions-lock.json
 .vscode/

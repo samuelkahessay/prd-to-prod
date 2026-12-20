@@ -48,6 +48,18 @@ hosting when you want deployment. Vercel free tier works for the default lane.
 See [`llms.txt`](llms.txt) for a machine-readable overview of the pipeline,
 agents, and architecture — useful for pointing your own AI tools at this repo.
 
+## Local development
+
+Use Node.js 22 and run the canonical validation command from the repository root.
+
+```bash
+bash scripts/validate-implementation.sh
+```
+
+The command installs dependencies from the lockfiles, builds the web app with
+Next.js type checking, and runs the web and console tests. After validation, run
+`npm --prefix web run dev` to start the web app locally.
+
 ## What humans own vs. what AI does
 
 | Humans decide | AI handles |

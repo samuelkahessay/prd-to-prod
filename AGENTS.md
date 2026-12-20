@@ -22,7 +22,6 @@ on the `nextjs-vercel` lane; do not assume dormant `.NET` or Docker deploy
 paths exist unless they are explicitly added back.
 
 ## PR Requirements
-- PR body must include `Closes #N` referencing the source issue
 - All tests must pass before requesting review
 - PR title should be descriptive (not just the issue title)
 

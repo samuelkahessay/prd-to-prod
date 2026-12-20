@@ -7,7 +7,12 @@ OUTPUT_DIR="$ROOT_DIR/dist/scaffold"
 ORIGINAL_PATH="$PATH"
 
 TMPDIR=$(mktemp -d)
+APP_PROBE_DIR=""
 cleanup() {
+  if [ -n "$APP_PROBE_DIR" ]; then
+    rm -f "$APP_PROBE_DIR/next-env.d.ts" "$APP_PROBE_DIR/tsconfig.tsbuildinfo"
+    rmdir "$APP_PROBE_DIR"
+  fi
   PATH="$ORIGINAL_PATH"
   bash "$EXPORT_SCRIPT" >/dev/null 2>&1 || true
   rm -rf "$TMPDIR"
@@ -97,8 +102,18 @@ if [ ! -x "$EXPORT_SCRIPT" ]; then
   exit 1
 fi
 
-# Run export first to ensure we have fresh output
+APP_PROBE_DIR=$(mktemp -d "$ROOT_DIR/scaffold/web-shell/.export-test.XXXXXX")
+touch "$APP_PROBE_DIR/next-env.d.ts" "$APP_PROBE_DIR/tsconfig.tsbuildinfo"
+
 bash "$EXPORT_SCRIPT" >/dev/null 2>&1
+
+APP_PROBE_OUTPUT="$OUTPUT_DIR/web/${APP_PROBE_DIR##*/}"
+for artifact in next-env.d.ts tsconfig.tsbuildinfo; do
+  if [ -e "$APP_PROBE_OUTPUT/$artifact" ]; then
+    echo "FAIL: generated file exported from app shell: $artifact" >&2
+    exit 1
+  fi
+done
 
 # ── Test 1: Include paths appear in scaffold ────────────────────
 

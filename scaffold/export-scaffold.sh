@@ -109,6 +109,8 @@ while IFS=$'\t' read -r src dest; do
     ! -path "*/.next/*" \
     ! -path "*/.git/*" \
     ! -name ".DS_Store" \
+    ! -name "next-env.d.ts" \
+    ! -name "*.tsbuildinfo" \
     | while IFS= read -r file; do
       rel="${file#$src/}"
       dest_path="$dest/$rel"
