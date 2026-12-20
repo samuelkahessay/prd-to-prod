@@ -175,7 +175,6 @@ web/app/globals.css
 web/app/layout.tsx
 web/app/page.tsx
 web/jest.config.ts
-web/next-env.d.ts
 web/next.config.ts
 web/package-lock.json
 web/package.json
