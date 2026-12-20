@@ -169,7 +169,6 @@ Enhancement runs may extend the current application in place, so do not assume a
 Determined by the active PRD. The pipeline is tech-stack agnostic.
 
 ## PR Requirements
-- PR body must include `Closes #N` referencing the source issue
 - All tests must pass before requesting review
 - PR title should be descriptive (not just the issue title)
 
