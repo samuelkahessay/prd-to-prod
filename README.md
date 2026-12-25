@@ -1,5 +1,10 @@
 # PRD to Prod
 
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset=".github/readme/prd-to-prod-still.jpg">
+  <img src=".github/readme/prd-to-prod.svg" width="100%" alt="An isometric office where five agents, a planner, a developer, a frontend designer, a reviewer and a deployer, take turns working and then celebrate together.">
+</picture>
+
 Open-source agentic delivery pipeline experiment. The hosted beta and landing
 flow are retired, but the source remains available for reference, forking, and
 self-hosting.
